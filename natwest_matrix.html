@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans,sans-serif);background:transparent;color:var(--color-text-primary)}
+.wrap{padding:1rem 0}
+h2{font-size:18px;font-weight:500;margin-bottom:4px}
+.subtitle{font-size:13px;color:var(--color-text-secondary);margin-bottom:1rem}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1rem;align-items:center}
+.filter-btn{font-size:12px;padding:4px 10px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-secondary);cursor:pointer;transition:all .15s}
+.filter-btn.active{background:var(--color-background-secondary);color:var(--color-text-primary);border-color:var(--color-border-primary)}
+.matrix-container{position:relative;width:100%;padding-left:44px;padding-bottom:44px}
+.y-label{position:absolute;left:0;top:50%;transform:translateX(-50%) translateY(-50%) rotate(-90deg);font-size:12px;font-weight:500;color:var(--color-text-secondary);white-space:nowrap;transform-origin:center center;writing-mode:vertical-rl;text-orientation:mixed;transform:rotate(180deg);left:8px;top:0;height:calc(100% - 44px);display:flex;align-items:center;justify-content:center;letter-spacing:.3px}
+.x-label{position:absolute;bottom:0;left:44px;right:0;text-align:center;font-size:12px;font-weight:500;color:var(--color-text-secondary);letter-spacing:.3px}
+.grid{display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(10,1fr);width:100%;aspect-ratio:1.4/1;border:0.5px solid var(--color-border-tertiary);position:relative;background:var(--color-background-primary)}
+.zone{position:absolute;border-radius:0}
+.zone-low{background:rgba(99,153,34,0.07)}
+.zone-med{background:rgba(186,117,23,0.07)}
+.zone-high{background:rgba(226,75,74,0.07)}
+.axis-tick{position:absolute;font-size:10px;color:var(--color-text-secondary)}
+.bubble{position:absolute;width:28px;height:28px;border-radius:50%;transform:translate(-50%,-50%);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:500;transition:transform .15s,box-shadow .15s;border:1.5px solid transparent;z-index:2}
+.bubble:hover{transform:translate(-50%,-50%) scale(1.25);z-index:10}
+.bubble.selected{transform:translate(-50%,-50%) scale(1.3);z-index:10;box-shadow:0 0 0 3px var(--color-border-primary)}
+.cat-financial{background:#B5D4F4;border-color:#378ADD;color:#0C447C}
+.cat-conduct{background:#F4C0D1;border-color:#D4537E;color:#72243E}
+.cat-esg{background:#C0DD97;border-color:#639922;color:#27500A}
+.cat-cyber{background:#FAC775;border-color:#BA7517;color:#633806}
+.cat-political{background:#CECBF6;border-color:#7F77DD;color:#3C3489}
+.cat-ops{background:#D3D1C7;border-color:#888780;color:#444441}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:1rem;margin-bottom:1rem}
+.leg-item{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--color-text-secondary)}
+.leg-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0}
+.panel{background:var(--color-background-primary);border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-lg);padding:1rem 1.25rem;margin-top:1rem;display:none}
+.panel.visible{display:block}
+.panel-header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+.panel-title{font-size:15px;font-weight:500}
+.panel-close{background:none;border:none;cursor:pointer;color:var(--color-text-secondary);font-size:18px;line-height:1;padding:0}
+.panel-meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.badge{font-size:11px;padding:3px 8px;border-radius:var(--border-radius-md)}
+.panel-body{font-size:13px;color:var(--color-text-secondary);line-height:1.6;margin-bottom:12px}
+.panel-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.field-label{font-size:11px;color:var(--color-text-secondary);margin-bottom:2px}
+.field-val{font-size:13px;font-weight:500}
+.edit-btn{font-size:12px;padding:5px 12px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-secondary);color:var(--color-text-primary);cursor:pointer}
+.edit-form{display:none;margin-top:10px;border-top:0.5px solid var(--color-border-tertiary);padding-top:10px}
+.edit-form.visible{display:block}
+.form-row{margin-bottom:8px}
+.form-row label{display:block;font-size:11px;color:var(--color-text-secondary);margin-bottom:3px}
+.form-row input,.form-row select,.form-row textarea{width:100%;font-size:13px;padding:5px 8px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-primary)}
+.form-row textarea{resize:vertical;min-height:60px}
+.form-actions{display:flex;gap:8px;margin-top:8px}
+.btn-save{background:var(--color-background-info);color:var(--color-text-info);border:none;padding:5px 14px;border-radius:var(--border-radius-md);font-size:12px;cursor:pointer}
+.btn-cancel{background:none;border:0.5px solid var(--color-border-secondary);color:var(--color-text-secondary);padding:5px 14px;border-radius:var(--border-radius-md);font-size:12px;cursor:pointer}
+.x-ticks{display:flex;margin-left:44px;margin-top:2px}
+.x-tick{flex:1;text-align:center;font-size:10px;color:var(--color-text-secondary)}
+.y-ticks{position:absolute;left:0;top:0;height:calc(100% - 44px);width:44px;display:flex;flex-direction:column-reverse}
+.y-tick{flex:1;display:flex;align-items:center;justify-content:flex-end;padding-right:6px;font-size:10px;color:var(--color-text-secondary)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h2 aria-hidden="true">NatWest Reputation Issues Matrix</h2>
+<p class="subtitle">30 issues mapped by reputational risk to NatWest (X) and public profile of the issue (Y). Click any bubble to explore.</p>
+
+<div class="controls">
+  <span style="font-size:12px;color:var(--color-text-secondary);margin-right:4px">Filter:</span>
+  <button class="filter-btn active" data-cat="all">All</button>
+  <button class="filter-btn" data-cat="financial">Financial misconduct</button>
+  <button class="filter-btn" data-cat="conduct">Customer conduct</button>
+  <button class="filter-btn" data-cat="esg">ESG &amp; ethics</button>
+  <button class="filter-btn" data-cat="cyber">Cyber &amp; data</button>
+  <button class="filter-btn" data-cat="political">Political &amp; regulatory</button>
+  <button class="filter-btn" data-cat="ops">Operational</button>
+</div>
+
+<div style="position:relative">
+  <div class="y-ticks" id="yticks"></div>
+  <div class="matrix-container">
+    <div class="grid" id="grid"></div>
+    <div class="x-label">Reputational risk to NatWest →</div>
+  </div>
+  <div class="x-ticks" id="xticks"></div>
+</div>
+
+<div class="legend">
+  <div class="leg-item"><div class="leg-dot" style="background:#B5D4F4;border:1.5px solid #378ADD"></div>Financial misconduct</div>
+  <div class="leg-item"><div class="leg-dot" style="background:#F4C0D1;border:1.5px solid #D4537E"></div>Customer conduct</div>
+  <div class="leg-item"><div class="leg-dot" style="background:#C0DD97;border:1.5px solid #639922"></div>ESG &amp; ethics</div>
+  <div class="leg-item"><div class="leg-dot" style="background:#FAC775;border:1.5px solid #BA7517"></div>Cyber &amp; data</div>
+  <div class="leg-item"><div class="leg-dot" style="background:#CECBF6;border:1.5px solid #7F77DD"></div>Political &amp; regulatory</div>
+  <div class="leg-item"><div class="leg-dot" style="background:#D3D1C7;border:1.5px solid #888780"></div>Operational</div>
+</div>
+
+<div class="panel" id="detail-panel">
+  <div class="panel-header">
+    <div class="panel-title" id="p-title"></div>
+    <button class="panel-close" id="p-close" aria-label="Close panel">×</button>
+  </div>
+  <div class="panel-meta">
+    <span class="badge" id="p-cat-badge"></span>
+    <span class="badge" style="background:var(--color-background-secondary);color:var(--color-text-secondary)" id="p-status-badge"></span>
+  </div>
+  <div class="panel-body" id="p-desc"></div>
+  <div class="panel-fields">
+    <div><div class="field-label">Reputational risk (X)</div><div class="field-val" id="p-x"></div></div>
+    <div><div class="field-label">Public profile (Y)</div><div class="field-val" id="p-y"></div></div>
+    <div><div class="field-label">Category</div><div class="field-val" id="p-cat"></div></div>
+    <div><div class="field-label">Status</div><div class="field-val" id="p-status"></div></div>
+  </div>
+  <button class="edit-btn" id="edit-toggle-btn"><i class="ti ti-edit" aria-hidden="true"></i> Edit issue</button>
+  <div class="edit-form" id="edit-form">
+    <div class="form-row"><label>Title</label><input id="e-title" type="text"/></div>
+    <div class="form-row"><label>Description</label><textarea id="e-desc"></textarea></div>
+    <div class="form-row"><label>Reputational risk (1–10)</label><input id="e-x" type="number" min="1" max="10" step="0.5"/></div>
+    <div class="form-row"><label>Public profile (1–10)</label><input id="e-y" type="number" min="1" max="10" step="0.5"/></div>
+    <div class="form-row"><label>Category</label>
+      <select id="e-cat">
+        <option value="financial">Financial misconduct</option>
+        <option value="conduct">Customer conduct</option>
+        <option value="esg">ESG &amp; ethics</option>
+        <option value="cyber">Cyber &amp; data</option>
+        <option value="political">Political &amp; regulatory</option>
+        <option value="ops">Operational</option>
+      </select>
+    </div>
+    <div class="form-row"><label>Status</label>
+      <select id="e-status">
+        <option value="Ongoing">Ongoing</option>
+        <option value="Resolved">Resolved</option>
+        <option value="Emerging">Emerging</option>
+        <option value="Legacy">Legacy</option>
+      </select>
+    </div>
+    <div class="form-actions">
+      <button class="btn-save" id="save-btn">Save</button>
+      <button class="btn-cancel" id="cancel-btn">Cancel</button>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script>
+const CAT_LABELS = {financial:'Financial misconduct',conduct:'Customer conduct',esg:'ESG & ethics',cyber:'Cyber & data',political:'Political & regulatory',ops:'Operational'};
+const CAT_COLORS = {financial:['#B5D4F4','#0C447C'],conduct:['#F4C0D1','#72243E'],esg:['#C0DD97','#27500A'],cyber:['#FAC775','#633806'],political:['#CECBF6','#3C3489'],ops:['#D3D1C7','#444441']};
+
+let issues = [
+  {id:1,title:'Farage/Coutts debanking scandal',desc:'NatWest/Coutts closed Nigel Farage\'s account citing reputational grounds; leaked memo revealed political motivations. CEO Alison Rose resigned after briefing the BBC. Intense political and media scrutiny.',cat:'conduct',status:'Legacy',x:9.2,y:9.5},
+  {id:2,title:'PPI mis-selling',desc:'NatWest paid billions in PPI compensation as part of the industry-wide scandal. Still generates tail claims and erodes trust in retail banking practices.',cat:'financial',status:'Legacy',x:7.5,y:8.5},
+  {id:3,title:'LIBOR rigging',desc:'NatWest\'s parent RBS was fined for involvement in LIBOR manipulation. Represented systemic integrity failure across the bank.',cat:'financial',status:'Legacy',x:8.0,y:7.5},
+  {id:4,title:'Greenwashing claims',desc:'NatWest has faced scrutiny over the gap between its net-zero commitments and continued fossil fuel financing. NGOs and campaign groups have challenged the credibility of its green credentials.',cat:'esg',status:'Ongoing',x:7.0,y:7.0},
+  {id:5,title:'Mortgage prisoner crisis',desc:'Thousands of customers stuck on high standard variable rates with no ability to remortgage. Media campaigns and parliamentary pressure have highlighted NatWest\'s role.',cat:'conduct',status:'Ongoing',x:6.5,y:6.5},
+  {id:6,title:'IT outages & banking app failures',desc:'Repeated service disruptions to mobile and online banking have caused customer harm and drawn FCA attention. High-profile events included prolonged outages affecting payroll and bill payments.',cat:'ops',status:'Ongoing',x:6.0,y:7.5},
+  {id:7,title:'Fossil fuel financing',desc:'Despite climate pledges, NatWest continues to provide lending to oil & gas companies. Campaigners have highlighted loans to companies expanding fossil fuel production.',cat:'esg',status:'Ongoing',x:6.5,y:6.0},
+  {id:8,title:'SME lending withdrawal post-COVID',desc:'Criticism that NatWest reduced SME credit facilities too quickly after pandemic support schemes ended, damaging businesses that relied on continued support.',cat:'conduct',status:'Legacy',x:5.5,y:5.5},
+  {id:9,title:'Consumer Duty compliance risk',desc:'Under FCA\'s Consumer Duty, NatWest faces ongoing regulatory scrutiny over whether products and services deliver fair value. Failure could result in enforcement action.',cat:'political',status:'Ongoing',x:6.0,y:5.0},
+  {id:10,title:'Data breach / cyber incident risk',desc:'NatWest has experienced data incidents and is a constant target for sophisticated cyberattacks. Any major breach could expose millions of customer records.',cat:'cyber',status:'Emerging',x:7.5,y:6.5},
+  {id:11,title:'Government stake selldown optics',desc:'The UK government\'s ongoing sale of its NatWest stake (from RBS bailout) draws periodic scrutiny around privatisation, value for taxpayer, and political interference.',cat:'political',status:'Ongoing',x:5.0,y:6.0},
+  {id:12,title:'Fraud & scam reimbursement shortfalls',desc:'NatWest has faced criticism for inconsistent reimbursement of APP fraud victims. New PSR rules require mandatory reimbursement, placing financial and reputational pressure on the bank.',cat:'conduct',status:'Ongoing',x:6.5,y:7.0},
+  {id:13,title:'Branch closure programme',desc:'NatWest has closed hundreds of branches, sparking community backlash and political pressure, particularly affecting rural and elderly customers.',cat:'conduct',status:'Ongoing',x:5.5,y:7.5},
+  {id:14,title:'Debanking of charities/NGOs',desc:'Beyond the Farage case, NatWest and Coutts have been accused of debanking numerous charities and community organisations, raising questions about risk appetite and fairness.',cat:'conduct',status:'Ongoing',x:7.0,y:6.5},
+  {id:15,title:'Executive pay controversy',desc:'Large bonus packages and remuneration for senior executives have drawn shareholder and public criticism, particularly given the bank\'s public ownership history.',cat:'political',status:'Ongoing',x:4.5,y:5.5},
+  {id:16,title:'Money laundering / AML failures',desc:'NatWest pleaded guilty in 2021 to failing to prevent money laundering of £365m through a Bradford gold dealer. The first criminal prosecution of a UK bank under AML laws.',cat:'financial',status:'Legacy',x:8.5,y:7.0},
+  {id:17,title:'Interest rate hedging mis-selling',desc:'Following the GFC, NatWest/RBS mis-sold complex interest rate hedging products to SMEs, causing widespread business failures. Significant redress scheme followed.',cat:'financial',status:'Legacy',x:7.0,y:5.5},
+  {id:18,title:'Global Restructuring Group (GRG) scandal',desc:'RBS/NatWest\'s GRG unit was found to have systematically mistreated struggling SME customers, extracting fees and assets rather than supporting recovery. Major regulatory and reputational fallout.',cat:'financial',status:'Legacy',x:8.0,y:6.5},
+  {id:19,title:'Diversity & inclusion controversies',desc:'NatWest has faced criticism from multiple directions: some stakeholders question its D&I commitments; others object to perceived political positioning on social issues.',cat:'esg',status:'Ongoing',x:4.0,y:5.0},
+  {id:20,title:'Phishing & impersonation scams',desc:'NatWest\'s brand is heavily impersonated in phishing campaigns. While not directly NatWest\'s fault, customer losses damage trust and create reputational association with fraud.',cat:'cyber',status:'Ongoing',x:5.0,y:6.5},
+  {id:21,title:'Credit card & overdraft charges',desc:'High charges on unarranged overdrafts and credit products have attracted media scrutiny and FCA pressure. Seen as penalising vulnerable customers.',cat:'conduct',status:'Ongoing',x:5.5,y:6.0},
+  {id:22,title:'Financing of deforestation-linked companies',desc:'Investigative journalists have linked NatWest lending to companies implicated in deforestation in the Amazon and Southeast Asia, contradicting its environmental commitments.',cat:'esg',status:'Emerging',x:6.0,y:5.5},
+  {id:23,title:'Gender pay gap',desc:'NatWest, like most large banks, reports a persistent gender pay gap. Annual reporting generates media commentary and employee relations risk.',cat:'esg',status:'Ongoing',x:3.5,y:4.5},
+  {id:24,title:'Tax structuring & avoidance',desc:'NatWest has faced questions over complex tax structures and offshore arrangements, creating reputational exposure around fairness and corporate responsibility.',cat:'financial',status:'Legacy',x:5.0,y:4.5},
+  {id:25,title:'Sanctions compliance risk',desc:'As geopolitical tensions rise, NatWest faces scrutiny over exposure to sanctioned entities, particularly post-Ukraine. Any compliance failure would be severely damaging.',cat:'political',status:'Emerging',x:7.5,y:5.0},
+  {id:26,title:'Vulnerability of elderly customers',desc:'NatWest has faced criticism over inadequate support for elderly and vulnerable customers navigating digital banking, branch closures, and telephone fraud.',cat:'conduct',status:'Ongoing',x:5.0,y:5.5},
+  {id:27,title:'Climate target credibility',desc:'NatWest\'s 2030 and net-zero targets have been scrutinised for lack of robust interim milestones and reliance on offsets rather than genuine emissions reduction.',cat:'esg',status:'Ongoing',x:6.0,y:6.0},
+  {id:28,title:'Algorithmic credit decision bias',desc:'Growing concern that automated lending and credit scoring models may perpetuate bias against minority groups. Regulatory and reputational risk if discrimination is evidenced.',cat:'cyber',status:'Emerging',x:6.5,y:4.5},
+  {id:29,title:'Post-GFC state bailout legacy',desc:'NatWest (then RBS) received the world\'s largest banking bailout (£45bn). Public memory of this shapes perceptions of the bank\'s trustworthiness and executive conduct.',cat:'financial',status:'Legacy',x:6.5,y:7.0},
+  {id:30,title:'FCA enforcement pipeline',desc:'NatWest remains under scrutiny for several pending FCA investigations across retail, wholesale, and investment divisions. Any enforcement action carries significant reputational cost.',cat:'political',status:'Emerging',x:6.0,y:5.5},
+];
+
+let selectedId = null;
+let activeFilter = 'all';
+
+function scoreLabel(v){
+  if(v<=3) return 'Low';
+  if(v<=6) return 'Medium';
+  if(v<=8) return 'High';
+  return 'Critical';
+}
+
+function render(){
+  const grid = document.getElementById('grid');
+  grid.innerHTML='';
+
+  const W=grid.offsetWidth||580;
+  const H=grid.offsetHeight||414;
+
+  // zone backgrounds
+  const zones=[
+    {x1:0,y1:0,x2:50,y2:50,cls:'zone-low'},
+    {x1:0,y1:50,x2:50,y2:100,cls:'zone-med'},
+    {x1:50,y1:0,x2:100,y2:50,cls:'zone-med'},
+    {x1:50,y1:50,x2:100,y2:100,cls:'zone-high'},
+  ];
+  zones.forEach(z=>{
+    const d=document.createElement('div');
+    d.className='zone '+z.cls;
+    d.style.left=z.x1+'%';d.style.top=(100-z.y2)+'%';
+    d.style.width=(z.x2-z.x1)+'%';d.style.height=(z.y2-z.y1)+'%';
+    grid.appendChild(d);
+  });
+
+  // grid lines
+  for(let i=1;i<10;i++){
+    const vl=document.createElement('div');
+    vl.style.cssText=`position:absolute;left:${i*10}%;top:0;width:0.5px;height:100%;background:var(--color-border-tertiary)`;
+    grid.appendChild(vl);
+    const hl=document.createElement('div');
+    hl.style.cssText=`position:absolute;top:${i*10}%;left:0;height:0.5px;width:100%;background:var(--color-border-tertiary)`;
+    grid.appendChild(hl);
+  }
+
+  issues.forEach(issue=>{
+    if(activeFilter!=='all'&&issue.cat!==activeFilter) return;
+    const pct_x=((issue.x-1)/9)*100;
+    const pct_y=((issue.y-1)/9)*100;
+    const b=document.createElement('div');
+    b.className='bubble cat-'+issue.cat+(selectedId===issue.id?' selected':'');
+    b.style.left=pct_x+'%';
+    b.style.bottom=pct_y+'%';
+    b.style.top='auto';
+    b.textContent=issue.id;
+    b.title=issue.title;
+    b.setAttribute('aria-label',issue.title);
+    b.addEventListener('click',()=>openPanel(issue.id));
+    grid.appendChild(b);
+  });
+}
+
+function openPanel(id){
+  selectedId=id;
+  const issue=issues.find(i=>i.id===id);
+  document.getElementById('p-title').textContent=issue.title;
+  document.getElementById('p-desc').textContent=issue.desc;
+  document.getElementById('p-x').textContent=issue.x+' / 10 — '+scoreLabel(issue.x);
+  document.getElementById('p-y').textContent=issue.y+' / 10 — '+scoreLabel(issue.y);
+  document.getElementById('p-cat').textContent=CAT_LABELS[issue.cat];
+  document.getElementById('p-status').textContent=issue.status;
+  const cols=CAT_COLORS[issue.cat];
+  const cb=document.getElementById('p-cat-badge');
+  cb.textContent=CAT_LABELS[issue.cat];
+  cb.style.background=cols[0];cb.style.color=cols[1];
+  const sb=document.getElementById('p-status-badge');
+  sb.textContent=issue.status;
+  document.getElementById('edit-form').classList.remove('visible');
+  document.getElementById('detail-panel').classList.add('visible');
+  render();
+  document.getElementById('detail-panel').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+document.getElementById('p-close').addEventListener('click',()=>{
+  selectedId=null;
+  document.getElementById('detail-panel').classList.remove('visible');
+  render();
+});
+
+document.getElementById('edit-toggle-btn').addEventListener('click',()=>{
+  const form=document.getElementById('edit-form');
+  const issue=issues.find(i=>i.id===selectedId);
+  if(!form.classList.contains('visible')){
+    document.getElementById('e-title').value=issue.title;
+    document.getElementById('e-desc').value=issue.desc;
+    document.getElementById('e-x').value=issue.x;
+    document.getElementById('e-y').value=issue.y;
+    document.getElementById('e-cat').value=issue.cat;
+    document.getElementById('e-status').value=issue.status;
+    form.classList.add('visible');
+  } else {
+    form.classList.remove('visible');
+  }
+});
+
+document.getElementById('cancel-btn').addEventListener('click',()=>{
+  document.getElementById('edit-form').classList.remove('visible');
+});
+
+document.getElementById('save-btn').addEventListener('click',()=>{
+  const issue=issues.find(i=>i.id===selectedId);
+  issue.title=document.getElementById('e-title').value;
+  issue.desc=document.getElementById('e-desc').value;
+  issue.x=parseFloat(document.getElementById('e-x').value);
+  issue.y=parseFloat(document.getElementById('e-y').value);
+  issue.cat=document.getElementById('e-cat').value;
+  issue.status=document.getElementById('e-status').value;
+  document.getElementById('edit-form').classList.remove('visible');
+  openPanel(selectedId);
+  render();
+});
+
+document.querySelectorAll('.filter-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    activeFilter=btn.dataset.cat;
+    render();
+  });
+});
+
+const xt=document.getElementById('xticks');
+const yt=document.getElementById('yticks');
+for(let i=1;i<=10;i++){
+  const tx=document.createElement('div');tx.className='x-tick';tx.textContent=i;xt.appendChild(tx);
+  const ty=document.createElement('div');ty.className='y-tick';ty.textContent=i;yt.appendChild(ty);
+}
+
+window.addEventListener('resize',render);
+render();
+</script>
+</body>
+</html>
